@@ -34,13 +34,13 @@ in the browser.
 
 - Fixed-end feeding is an exact generating-function convolution.
 - The adaptive Grade-3 lineup is an exact backward-induction Markov decision process over a
-  collapsed state.
+  collapsed state enforcing the accrued-slot bound on locking all four targets before rank 50.
 - The conditional evaluator runs the same model from any mid-raise state, so the displayed
   odds are always conditional on what you entered.
 
 The math layer is a pure, dependency-free TypeScript module, and `npm run verify` reproduces
-every published anchor from scratch (for example the 2.301513% four-maxed figure and the 1.170%
-online optimum). Full derivations and proofs are in [docs/chocobo-racing-probability.tex](docs/chocobo-racing-probability.tex) and its
+every published anchor from scratch (for example the 2.301513% four-maxed figure and the
+1.06574% online optimum). Full derivations and proofs are in [docs/chocobo-racing-probability.tex](docs/chocobo-racing-probability.tex) and its
 compiled [PDF](docs/chocobo-racing-probability.pdf). The verified game-mechanics reference is in [docs/chocobo-racing-research.md](docs/chocobo-racing-research.md).
 
 ## Tech stack

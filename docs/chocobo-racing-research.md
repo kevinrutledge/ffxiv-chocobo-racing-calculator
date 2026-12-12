@@ -229,21 +229,21 @@ analyzed exactly in the paper. Verified results follow.
 | Four maxed, flexible dump (drop worst) | **11.324144%** (exact) |
 | Three maxed | **100%** (certain) |
 
-**Adaptive** (feed during the climb), strict **Grade-3-only** exact lineup
-$500/500/500/500/250$.
+**Adaptive** (feed during the climb), strict **Grade-3-only** lineup (four maxed, Acceleration $\le 250$, with exact $500/500/500/500/250$ in parentheses).
 
 | Strategy | Probability |
 |----------|-------------|
-| Feed-last | **0.10239%** (exact) |
+| Feed-last | **0.10239%** exact (**0.06682%** for $=250$) |
 | Best fixed deadline (rank 47) | **0.885%** (Monte-Carlo) |
-| Online optimum (Acceleration-aware threshold) | **[1.063%, 1.170%]** |
-| Offline ceiling (foreknowledge of rolls) | **4.476%**, exactly in **[0.10239%, 6.16684%]** |
+| Online optimum (slot-aware Acceleration threshold) | **1.06574%** exact (**0.85921%** for $=250$) |
+| Offline ceiling (foreknowledge of rolls) | **4.476%**, exactly in **[0.10239%, 6.16684%]** (**4.36%** for $=250$) |
 
 **Practical play.** Don't feed early, since feed-last is optimal for the any-grade
 goals. For the strict lineup, watch Acceleration. Abandon if its value passes
 **250** (perfect then impossible), otherwise lock a target the moment its gap to
 500 is a multiple of **15** and the rank has reached the threshold $T(a)$
-(rises with Acceleration's count $a$).
+(rises with Acceleration's count $a$ and as fewer targets remain), keeping in mind
+that locking the fourth target before rank 50 requires $a \le 8r - 361$.
 
 Full derivations, proofs, the threshold table, and the exact/Monte-Carlo split are
 in [chocobo-racing-probability.tex](chocobo-racing-probability.tex).
