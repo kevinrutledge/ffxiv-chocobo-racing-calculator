@@ -52,14 +52,17 @@ attributes is certain. In the \textbf{adaptive} regime the player feeds
 \emph{during} the climb and exploits the rule that a maxed attribute leaves the
 random pool. I cast this as a Markov decision process and solve it by exact
 backward induction. The best \emph{online} probability is what a player can achieve
-deciding rank by rank, without foreknowledge of the rolls. For the strict
-Grade-3-only lineup $500/500/500/500/250$ it falls between $1.06\%$ and $1.17\%$,
-about $20\%$ above the best fixed-deadline rule. I bracket the \emph{offline}
-ceiling, what a player who could see every roll in advance could reach, exactly
-within $[0.10\%,\,6.17\%]$, and pin it at $4.48\%$ by high-precision simulation. The
-closed-form and backward-induction results are exact. Three adaptive-regime
-quantities are Monte-Carlo estimates, flagged where they appear. The paper is
-self-contained, and every probabilistic tool is defined where it is first used.
+deciding rank by rank, without foreknowledge of the rolls. Enforcing the
+accrued-slot bound on locking all four targets before rank $50$ pins the online
+optimum of the strict Grade-3-only lineup at $1.06574\%$ for Acceleration
+$\le 250$ (and $0.85921\%$ when Acceleration equals $250$ exactly), about $20\%$
+above the best fixed-deadline rule. I bracket the \emph{offline} ceiling, what a
+player who could see every roll in advance could reach, exactly within
+$[0.10\%,\,6.17\%]$, and pin it at $4.48\%$ by high-precision simulation. The
+closed-form and backward-induction results are exact. The remaining adaptive-regime
+simulation estimates (the best fixed deadline and the offline point values) are
+flagged as Monte-Carlo where they appear. The paper is self-contained, and every
+probabilistic tool is defined where it is first used.
 \end{abstract}
 
 \tableofcontents
@@ -106,7 +109,8 @@ treats fixed-end feeding. It covers the idealized $6.17\%$ bound, the exact chun
 probabilities ($2.30\%$ for a pre-committed dump and $11.32\%$ for a dump chosen
 after the fact), and the certainty of a three-attribute finish. \textbf{Part~II}
 treats adaptive feeding. It builds a Markov decision process whose exact solution
-brackets the online optimum of the strict Grade-3-only lineup, gives an explicit
+pins the online optimum of the strict Grade-3-only lineup ($1.06574\%$ for
+Acceleration $\le 250$ and $0.85921\%$ for Acceleration $=250$), gives an explicit
 policy that realizes it, and proves exact two-sided bounds on the offline ceiling. A
 closing section collects every result in a single table and translates the optimal
 policy into a rule a player can follow. Results obtained in closed form or by exact
@@ -582,31 +586,58 @@ Hence the total feeds spent is
    \sum_{i=1}^{4}\frac{89-c_i}{3}=\frac{356-\sum_i c_i}{3}=\frac{111+a}{3},
 \end{equation}
 \emph{independent of when the locks happen}. So the $50$-slot budget is met exactly when
-$a\le 39$, the very condition the Acceleration cap already imposes. The feed count
-therefore never needs tracking, and each target collapses to its residue $n_i\bmod 3$
-(only ``on a window?'' matters). Dropping the secondary requirement that slots be
-physically accrued by lock time (verified below to bind on just $0.17\%$ of runs), the
-state shrinks to
+$a\le 39$, the same condition the Acceleration cap already imposes. The lifetime feed
+total therefore never needs tracking, and each unlocked target collapses to its
+residue $n_i\bmod 3$ (whether it sits on a window).
+
+Timing still constrains the fourth lock, because only $r$ feed slots have accrued by
+rank $r$. After $r-1$ rank-ups, $5(r-1)$ random increments have landed across the five
+attributes, so if all four targets are locked by rank $r$ at counts $c_1,\dots,c_4$,
+then $\sum_{i=1}^{4} c_i = 5(r-1)-a$. Locking all four targets by rank $r$ therefore
+costs
+\[
+   \sum_{i=1}^{4}\frac{89-c_i}{3}
+   \;=\;\frac{356-(5(r-1)-a)}{3}
+   \;=\;\frac{361-5r+a}{3}
+\]
+Grade-3 feeds, which fits inside $r$ accrued slots if and only if
+\begin{equation}\label{eq:fourthlock}
+   \frac{361-5r+a}{3}\le r \iff a \le 8r - 361.
+\end{equation}
+At rank $49$, condition \eqref{eq:fourthlock} requires $a\le 31$ (Acceleration
+$\le 210$). A bird at rank $49$ with $a=34$ (Acceleration $225$) needs
+$(361-245+34)/3=50$ slots to lock its fourth target when only $49$ exist, whereas
+$a=31$ needs $49$ slots and fits. At rank $50$, $8(50)-361=39$ recovers the lifetime
+budget \eqref{eq:budget}.
+
+Because \eqref{eq:fourthlock} depends only on $(r,a)$, enforcing it on every
+transition to zero unlocked targets preserves the collapsed state
 \[
    (\text{rank},\ a,\ \text{multiset of unlocked residues}),
 \]
-fewer than $10^{5}$ values, an exact backward induction that runs in milliseconds.
+fewer than $10^{5}$ states, an exact backward induction that runs in milliseconds.
+The only remaining relaxation is that accrued slots are not tracked explicitly when
+locking one, two, or three targets before rank $50$. That residual is negligible.
+Locking one target costs at most $(89-2)/3=29$ slots and never exceeds accrued slots
+because no optimal lock occurs before rank $42$. Union bounds over all reachable
+climbs cap two-lock slot failures below $4.2\times 10^{-7}$ and three-lock slot
+failures below $2.4\times 10^{-6}$, so \eqref{eq:fourthlock} pins the feasible online
+optimum to the quoted five-decimal precision while providing an exact upper bound on
+every feasible online policy.
 
 \subsection{The optimal value}
-Backward induction on this state yields the optimal value of the (slot-relaxed) online
-problem,
+Backward induction on this state with the fourth-lock bound \eqref{eq:fourthlock}
+enforced yields the exact slot-aware online optimum,
 \[
-   \boxed{\,1.170\%\,}\ \ (\text{Acceleration}\le 250),\qquad 0.979\%\ \ (\text{Acceleration}=250).
+   \boxed{\,1.06574\%\,}\ \ (\text{Acceleration}\le 250),\qquad 0.85921\%\ \ (\text{Acceleration}=250).
 \]
-Two internal checks support it. Under a fixed feed-last policy the same transition model
-reproduces the exact Grade-3-only value $0.10239\%$, and the optimum exceeds the best
-fixed-deadline rule of Section~\ref{sec:policy}, as it must. Because the relaxation only
-\emph{removes} a constraint, $1.170\%$ is an \emph{upper bound} on the true online
-optimum. Replaying the optimal residue-policy with the slot-timing constraint reinstated
-achieves $1.063\%$ (a Monte-Carlo estimate), a matching lower bound. Therefore
-\[
-   1.063\%\ \le\ (\text{true online optimum})\ \le\ 1.170\%.
-\]
+Omitting \eqref{eq:fourthlock} yields the looser slot-relaxed upper bounds $1.17006\%$
+and $0.97936\%$, overstating rank-$1$ success by $0.10432$ percentage points
+($\le 250$) and $0.12014$ percentage points ($=250$) by crediting impossible fourth
+locks during ranks $46$--$49$. Two internal checks support the computation. Under a
+fixed feed-last policy the same transition model reproduces the exact Grade-3-only
+values $0.10239\%$ ($\le 250$) and $0.06682\%$ ($=250$), and the slot-aware optimum
+beats the best fixed-deadline rule of Section~\ref{sec:policy}.
 
 % =====================================================================
 \section{The optimal policy is an Acceleration-aware threshold}\label{sec:policy}
@@ -614,9 +645,11 @@ achieves $1.063\%$ (a Monte-Carlo estimate), a matching lower bound. Therefore
 
 The optimal action has a clean shape. \emph{Lock a target the moment it reaches a
 window, provided $\text{rank}\ge T(a)$}, where the threshold $T$ rises with the
-Acceleration count $a$ (Table~\ref{tab:thresh}). When Acceleration is low there is
-budget to spare, so banking a window early pays off. When Acceleration is tight one
-must wait until the final rank or two. A simple fit is $T(a)\approx 39+a/5$.
+Acceleration count $a$ (Table~\ref{tab:thresh}) and rises as fewer targets remain
+unlocked. When Acceleration is low there is budget to spare, so banking a window early
+pays off. When Acceleration is tight, or when fewer unlocked targets remain to absorb
+future rolls, one must wait until the final ranks. With four unlocked targets a linear
+fit across $a=0$--$38$ is $T(a)\approx 41.5+a/6$.
 
 \begin{table}[h]
 \centering
@@ -624,27 +657,30 @@ must wait until the final rank or two. A simple fit is $T(a)\approx 39+a/5$.
 \toprule
 Acceleration count $a$ & Acceleration value & lock from rank $T(a)$ \\
 \midrule
-0  & 55  & 39 \\
-8  & 95  & 41 \\
-16 & 135 & 42 \\
-24 & 175 & 44 \\
-30 & 205 & 45 \\
-36 & 235 & 47 \\
-39 & 250 & 49 \\
+0  & 55  & 42 \\
+8  & 95  & 43 \\
+16 & 135 & 44 \\
+24 & 175 & 45 \\
+30 & 205 & 46 \\
+32 & 215 & 47 \\
+36 & 235 & 48 \\
+39 & 250 & 50 \\
 \bottomrule
 \end{tabular}
-\caption{Optimal lock threshold with four targets still unlocked. Feed a target to
-$500$ on its divisible-by-$15$ window once $\text{rank}\ge T(a)$. With fewer targets
-left, lock about one rank earlier.}
+\caption{Optimal 1-indexed lock threshold with four targets still unlocked (one open
+window, remaining targets at residue $0$). Feed a target to $500$ on its
+divisible-by-$15$ window once $\text{rank}\ge T(a)$. With fewer unlocked targets left,
+the threshold rises because each remaining rank-up routes a larger share of increments
+onto Acceleration.}
 \label{tab:thresh}
 \end{table}
 
-This is why a \emph{fixed} deadline is suboptimal. The best fixed rule, ``never lock
-before rank $D$, then lock on sight,'' peaks at $D=47$ and scores $0.885\%$
-(Monte-Carlo). It is too patient in the low-Acceleration states, where the optimum
-locks as early as rank $40$. The Acceleration-aware rule recovers that, raising
-success by about $20\%$ ($0.885\%\to 1.063\%$), roughly one perfect bird in $90$
-rather than one in $113$.
+This explains why a \emph{fixed} deadline is suboptimal. The best fixed rule, ``never
+lock before rank $D$, then lock on sight,'' peaks at $D=47$ and scores $0.885\%$
+(Monte-Carlo). It waits too long in low-Acceleration states, where the slot-aware
+optimum locks as early as rank $42$. The Acceleration-aware rule recovers that loss,
+raising success by about $20\%$ ($0.885\%\to 1.06574\%$), roughly one perfect bird in
+$94$ rather than one in $113$.
 
 % =====================================================================
 \section{The offline ceiling, bounded}\label{sec:ceiling}
@@ -684,7 +720,7 @@ player who could see every roll would do. With $N=10^{6}$ runs (reproducible see
 comfortably inside the proven bracket. The two exact bounds together with this
 confidence interval are the rigorous statement of the ceiling, and a closed form is not
 available, for the reason above. The prophet gap is the value of foreknowledge, a
-factor of roughly four between the online optimum ($\le 1.170\%$) and this ceiling, and
+factor of roughly four between the online optimum ($1.06574\%$) and this ceiling, and
 no online policy can recover it.
 
 % =====================================================================
@@ -706,14 +742,14 @@ Grade-3-only target, and the ``$\le 250$'' slack that mixed feeds exploit is gon
 
 \paragraph{The probabilities.}
 Pinning Acceleration to exactly $250$, the methods of
-Sections~\ref{sec:mdp}--\ref{sec:ceiling} give the following, alongside the $0.979\%$
-relaxed online optimum already recorded in Section~\ref{sec:mdp}.
+Sections~\ref{sec:mdp}--\ref{sec:ceiling} give the following, alongside the $0.85921\%$
+slot-aware online optimum already recorded in Section~\ref{sec:mdp}.
 \begin{itemize}[leftmargin=1.4em]
-  \item \textbf{Feed-last} reaches $0.067\%$ (exact). It needs both $a=39$ and all
+  \item \textbf{Feed-last} reaches $0.06682\%$ (exact). It needs both $a=39$ and all
         four residues aligned, with no adaptivity to help.
-  \item \textbf{Online optimum} lies between $0.847\%$ (achievable, real slot-timing,
-        Monte-Carlo) and $0.979\%$ (relaxed, exact), the same lower and upper sandwich
-        as the $\le 250$ case, only stricter.
+  \item \textbf{Online optimum} reaches $0.85921\%$ (exact under the fourth-lock
+        slot bound \eqref{eq:fourthlock}, down from the $0.97936\%$ slot-relaxed
+        bound), about one bird in $116$.
   \item \textbf{Offline} reaches $4.36\%$ (Monte-Carlo, Wilson $95\%$ interval
         $[4.28\%,\,4.46\%]$).
 \end{itemize}
@@ -722,8 +758,8 @@ relaxed online optimum already recorded in Section~\ref{sec:mdp}.
 It is tempting to compare the exact lineup to the $2.301513\%$ four-attribute figure
 of Part~I, but they are different targets. The $2.30\%$ figure asks for four caps with
 Acceleration anywhere $\le 250$ and \emph{any} feed grade, fed at the end. Pinning
-Acceleration to exactly $250$ sits at the budget edge and discards that slack, so a
-real-time player cannot approach $2.30\%$, and the online ceiling is about $1\%$. Only
+Acceleration to exactly $250$ sits at the budget edge and discards that slack, so an
+online player cannot approach $2.30\%$, and the online optimum is $0.85921\%$. Only
 an offline player, who can deliberately inflate Acceleration up to exactly $250$ by
 locking targets early, exceeds it (at $\approx 4.36\%$), and that requires
 foreknowledge, so it is not playable. In short, the literal $500/500/500/500/250$
@@ -753,41 +789,41 @@ Three attributes     & max best $3$              & $100\%$                 & exa
 \multicolumn{4}{@{}l}{\itshape Adaptive, Grade-3-only perfect, Acceleration $\le 250$ (Part~II)}\\
 Feed-last            & lock only at rank $50$    & $0.10239\%$             & exact \\
 Best fixed deadline  & lock from rank $47$       & $0.885\%$               & Monte-Carlo \\
-Online optimum       & best state-based policy   & $1.063\%$--$1.170\%$    & MC (lower), exact (upper) \\
+Online optimum       & best state-based policy   & $1.06574\%$             & exact (slot-aware DP) \\
 Offline ceiling      & foresee every roll        & $4.476\%$               & MC; bounds exact \\
 \midrule
 \multicolumn{4}{@{}l}{\itshape Adaptive, exact lineup $500/500/500/500/250$ (Part~II)}\\
-Feed-last            & lock only at rank $50$    & $0.067\%$               & exact \\
-Online optimum       & best state-based policy   & $0.847\%$--$0.979\%$    & MC (lower), exact (upper) \\
+Feed-last            & lock only at rank $50$    & $0.06682\%$             & exact \\
+Online optimum       & best state-based policy   & $0.85921\%$             & exact (slot-aware DP) \\
 Offline              & foresee every roll        & $4.36\%$                & Monte-Carlo \\
 \bottomrule
 \end{tabular}
 \caption{All results. The $\le 250$ offline ceiling is bracketed exactly within
 $[0.10239\%,\,6.16684\%]$ and pinned by simulation at $4.476\%$ (Wilson $95\%$
 interval $[4.44\%,4.52\%]$, $N=10^{6}$). The exact-lineup offline value is the
-analogous Monte-Carlo estimate. All figures are exact except the adaptive-regime
-Monte-Carlo values noted, namely the best fixed deadline, the online achievable lower
-bounds, and the offline point values.}
+analogous Monte-Carlo estimate. Every entry is exact except the three adaptive-regime
+Monte-Carlo values noted, namely the best fixed deadline and the two offline point
+estimates.}
 \label{tab:master}
 \end{table}
 
 \paragraph{Reading the fixed-end numbers.}
 The headline $2.301513\%$ means that a player who commits to dumping Acceleration and
 feeds at the end perfects the other four attributes on about one final chocobo in
-$1/0.0230\approx 43$. The shortfall from the idealized $6.17\%$ is entirely feed
-chunkiness. A leftover of $5$ or $10$ points wastes a whole slot, so the real budget
-is tighter than a points count suggests. Refusing to pre-commit, and dumping whichever
-attribute rolls worst, raises the rate to $11.32\%$ (about one in nine), and merely
-perfecting the best \emph{three} attributes is certain.
+$1/0.0230\approx 43$. The shortfall from the idealized $6.17\%$ comes entirely from feed
+chunkiness. A leftover of $5$ or $10$ points wastes a whole slot, so the discrete
+budget is tighter than a points count suggests. Refusing to pre-commit, and dumping
+whichever attribute rolls worst, raises the rate to $11.32\%$ (about one in nine), and
+merely perfecting the best \emph{three} attributes is certain.
 
 \paragraph{Reading the adaptive numbers.}
-The strict Grade-3-only lineup $500/500/500/500/250$ is far rarer, but \emph{when}
-the player feeds matters enormously. Feeding only at rank $50$ succeeds just
+The strict Grade-3-only lineup is far rarer, and \emph{when} the player feeds changes
+the success rate by an order of magnitude. Feeding only at rank $50$ succeeds just
 $0.10239\%$ of the time. An Acceleration-aware lock-timing policy lifts the online
-optimum to between $1.063\%$ and $1.170\%$ (about one in $90$), roughly $20\%$ above
-the best fixed deadline. An offline player who could foresee the rolls would reach
-$4.476\%$, but the gap from the online optimum to that ceiling is the prophet gap,
-unrecoverable without foreknowledge.
+optimum to $1.06574\%$ (about one in $94$), roughly $20\%$ above the best fixed
+deadline. An offline player who could foresee the rolls would reach $4.476\%$, but the
+gap from the online optimum to that ceiling is the prophet gap, unrecoverable without
+foreknowledge.
 
 \paragraph{A rule of thumb for play.}
 For the any-grade goals of Part~I, the advice is simply to bank all feeds and spend
@@ -796,15 +832,15 @@ left the four targets' combined deficit can fall by at most $40k$ points, so onc
 exceeds $40k$ the bird cannot recover. For the Grade-3-only lineup of Part~II, watch
 Acceleration. If its value passes $250$ the perfect finish is already impossible.
 Otherwise feed a target to $500$ the moment its gap is a multiple of $15$ and the rank
-has reached the threshold $T(a)$ of Table~\ref{tab:thresh}.
+has reached the threshold $T(a)$ of Table~\ref{tab:thresh}, keeping in mind that the
+fourth target cannot be locked before rank $50$ unless $a\le 8r-361$.
 
 \paragraph{Exact versus simulation.}
-Every fixed-end figure, the online optima's upper bounds, the feed-last values, and
+Every fixed-end figure, both slot-aware online optima, both feed-last values, and
 the $\le 250$ offline ceiling's two bounds are exact. The remaining figures resist
-closed form and are estimated by simulation. These are the best fixed deadline ($0.885\%$), the
-online achievable lower bounds ($1.063\%$ for $\le 250$ and $0.847\%$ for the exact
-lineup), and the offline point values ($4.476\%$ and $4.36\%$). Each is flagged in
-Table~\ref{tab:master} and where it is derived.
+closed form and are estimated by simulation. These are the best fixed deadline
+($0.885\%$) and the two offline point values ($4.476\%$ and $4.36\%$). Each is flagged
+in Table~\ref{tab:master} and where it is derived.
 
 % =====================================================================
 \section{Conclusion}\label{sec:conclusion}
@@ -818,7 +854,7 @@ of perfecting four attributes under two regimes of play.
 In the \textbf{fixed-end} regime the player banks every feed and spends it at rank
 $50$. I proved this schedule optimal for the any-grade goals, showed that the
 familiar $6.17\%$ community figure answers only a frictionless idealization, and
-computed the true probabilities once feeds are recognized as discrete chunks. These
+computed the exact probabilities once feeds are recognized as discrete chunks. These
 are $2.301513\%$ for a pre-committed Acceleration dump, $11.324144\%$ when the dump is
 chosen after the growth is seen, and certainty for the three-attribute goal. Each of
 these is exact, by a binomial sum, a generating-function enumeration, and an
@@ -826,26 +862,26 @@ elementary inequality.
 
 In the \textbf{adaptive} regime the player feeds during the climb, exploiting the rule
 that a maxed attribute leaves the random pool. Casting the climb as a Markov decision
-process and collapsing its state through the identity that total feeds depend only on
-the final Acceleration count, exact backward induction brackets the best online
-probability of the strict Grade-3-only perfect (four maxed, Acceleration $\le 250$)
-between $1.06\%$ and $1.17\%$. That optimum is realized by an Acceleration-aware
-lock-timing threshold, which locks a target on its divisible-by-$15$ window once the
-rank reaches $T(a)$, and it beats any fixed deadline by about $20\%$. An offline
-player who could foresee the rolls would reach $4.48\%$, exactly bracketed within
-$[0.10\%,6.17\%]$, and the gap from the online optimum to that ceiling is the prophet
-gap, the value of information no real player commands. Demanding the \emph{exact}
-lineup $500/500/500/500/250$ is stricter still. At that budget edge the feed grade
-becomes irrelevant (every feed must be Grade-3), the online ceiling falls to about
-$1\%$ ($0.85$--$0.98\%$), and only an offline player, able to inflate Acceleration up
-to exactly $250$, reaches $\approx 4.4\%$.
+process, collapsing its state through the identity that total feeds depend only on the
+final Acceleration count, and enforcing the accrued-slot bound $a\le 8r-361$ on the
+fourth lock, exact backward induction pins the best online probability of the strict
+Grade-3-only perfect (four maxed, Acceleration $\le 250$) at $1.06574\%$. That optimum
+is realized by an Acceleration-aware lock-timing threshold, which locks a target on its
+divisible-by-$15$ window once the rank reaches $T(a)$, and it beats any fixed deadline
+by about $20\%$. An offline player who could foresee the rolls would reach $4.48\%$,
+exactly bracketed within $[0.10\%,6.17\%]$, and the gap from the online optimum to
+that ceiling is the prophet gap, the value of information no online player commands.
+Demanding the \emph{exact} lineup $500/500/500/500/250$ is stricter still. At that
+budget edge the feed grade becomes irrelevant (every feed must be Grade-3), the online
+optimum falls to $0.85921\%$ (about one in $116$), and only an offline player, able to
+inflate Acceleration up to exactly $250$, reaches $\approx 4.36\%$.
 
 For a player, the practical reading is plain. Three capped attributes come for free,
 four are a one-in-$43$ to one-in-nine lottery depending on how the dump is chosen, and
-the Grade-3-only perfect (Acceleration $\le 250$) is about one bird in ninety even
-under optimal timing. The literal $500/500/500/500/250$ lineup is rarer still and
-not worth the fuss, since a lower Acceleration is just as good. All figures are exact
-except the handful of adaptive-regime simulation estimates, flagged throughout.
+the Grade-3-only perfect (Acceleration $\le 250$) is about one bird in $94$ even under
+optimal timing. The literal $500/500/500/500/250$ lineup is rarer still and not worth
+the fuss, since a lower Acceleration is just as good. All figures are exact except the
+three adaptive-regime simulation estimates, flagged throughout.
 
 \appendix
 % =====================================================================
@@ -872,11 +908,12 @@ Increments to max one attribute by chance & $89$ \\
 % =====================================================================
 \section{Full lock-threshold table}\label{app:thresh}
 % =====================================================================
-Table~\ref{tab:thresh} in the main text lists the optimal lock threshold $T(a)$ for
-four still-unlocked targets at a coarse grid. Table~\ref{tab:thresh-full} gives the
-threshold for every Acceleration count $a$ from $0$ to $39$ and for each number $u$ of
-still-unlocked targets. A target on a divisible-by-$15$ window should be locked once
-$\text{rank}\ge T$.
+Table~\ref{tab:thresh} in the main text lists the optimal 1-indexed lock threshold
+$T(a)$ for four still-unlocked targets on a coarse grid. Table~\ref{tab:thresh-full}
+gives the threshold from the slot-aware DP for every Acceleration count $a$ from $0$
+to $39$ and for each number $u$ of still-unlocked targets (evaluated with one open
+window and the remaining $u-1$ targets at residue $0$). A target on a divisible-by-$15$
+window should be locked once $\text{rank}\ge T$.
 
 \begin{table}[H]
 \centering
@@ -887,54 +924,58 @@ $\text{rank}\ge T$.
 \toprule
 $a$ & Accel.\ value & $u=4$ & $u=3$ & $u=2$ & $u=1$ \\
 \midrule
-0  & 55  & 39 & 39 & 40 & 42 \\
-1  & 60  & 39 & 40 & 40 & 42 \\
-2  & 65  & 40 & 40 & 41 & 42 \\
-3  & 70  & 40 & 40 & 41 & 42 \\
-4  & 75  & 40 & 40 & 41 & 42 \\
-5  & 80  & 40 & 40 & 41 & 43 \\
-6  & 85  & 40 & 41 & 41 & 43 \\
-7  & 90  & 41 & 41 & 42 & 43 \\
-8  & 95  & 41 & 41 & 42 & 43 \\
-9  & 100 & 41 & 41 & 42 & 43 \\
-10 & 105 & 41 & 41 & 42 & 44 \\
-11 & 110 & 41 & 42 & 42 & 44 \\
-12 & 115 & 42 & 42 & 43 & 44 \\
-13 & 120 & 42 & 42 & 43 & 44 \\
-14 & 125 & 42 & 42 & 43 & 44 \\
-15 & 130 & 42 & 42 & 43 & 45 \\
-16 & 135 & 42 & 43 & 43 & 45 \\
-17 & 140 & 43 & 43 & 44 & 45 \\
-18 & 145 & 43 & 44 & 44 & 45 \\
-19 & 150 & 43 & 44 & 44 & 45 \\
-20 & 155 & 43 & 44 & 44 & 46 \\
-21 & 160 & 43 & 44 & 44 & 46 \\
-22 & 165 & 44 & 44 & 45 & 46 \\
-23 & 170 & 44 & 45 & 45 & 46 \\
-24 & 175 & 44 & 45 & 45 & 46 \\
-25 & 180 & 44 & 45 & 45 & 47 \\
-26 & 185 & 44 & 45 & 45 & 47 \\
-27 & 190 & 45 & 45 & 46 & 47 \\
-28 & 195 & 45 & 46 & 46 & 47 \\
-29 & 200 & 45 & 46 & 47 & 47 \\
-30 & 205 & 45 & 46 & 47 & 48 \\
-31 & 210 & 45 & 46 & 47 & 48 \\
-32 & 215 & 46 & 46 & 47 & 48 \\
-33 & 220 & 46 & 47 & 47 & 48 \\
-34 & 225 & 47 & 47 & 48 & 48 \\
-35 & 230 & 47 & 48 & 48 & 49 \\
-36 & 235 & 47 & 48 & 48 & 49 \\
-37 & 240 & 47 & 48 & 48 & 49 \\
-38 & 245 & 47 & 48 & 48 & 49 \\
-39 & 250 & 49 & 48 & 49 & 49 \\
+0  & 55  & 42 & 42 & 43 & 46 \\
+1  & 60  & 42 & 43 & 44 & 46 \\
+2  & 65  & 42 & 43 & 44 & 46 \\
+3  & 70  & 42 & 43 & 44 & 46 \\
+4  & 75  & 42 & 43 & 44 & 46 \\
+5  & 80  & 42 & 43 & 44 & 46 \\
+6  & 85  & 43 & 43 & 44 & 46 \\
+7  & 90  & 43 & 43 & 44 & 46 \\
+8  & 95  & 43 & 43 & 44 & 47 \\
+9  & 100 & 43 & 44 & 45 & 47 \\
+10 & 105 & 43 & 44 & 45 & 47 \\
+11 & 110 & 43 & 44 & 45 & 47 \\
+12 & 115 & 43 & 44 & 45 & 47 \\
+13 & 120 & 43 & 44 & 45 & 47 \\
+14 & 125 & 44 & 45 & 45 & 47 \\
+15 & 130 & 44 & 45 & 45 & 47 \\
+16 & 135 & 44 & 45 & 45 & 48 \\
+17 & 140 & 44 & 45 & 46 & 48 \\
+18 & 145 & 44 & 45 & 46 & 48 \\
+19 & 150 & 44 & 45 & 46 & 48 \\
+20 & 155 & 44 & 45 & 46 & 48 \\
+21 & 160 & 44 & 45 & 46 & 48 \\
+22 & 165 & 45 & 46 & 46 & 48 \\
+23 & 170 & 45 & 46 & 46 & 48 \\
+24 & 175 & 45 & 46 & 46 & 49 \\
+25 & 180 & 45 & 46 & 47 & 49 \\
+26 & 185 & 45 & 46 & 47 & 49 \\
+27 & 190 & 46 & 46 & 47 & 49 \\
+28 & 195 & 46 & 46 & 47 & 49 \\
+29 & 200 & 46 & 46 & 47 & 49 \\
+30 & 205 & 46 & 47 & 48 & 49 \\
+31 & 210 & 46 & 47 & 48 & 49 \\
+32 & 215 & 47 & 48 & 48 & 50 \\
+33 & 220 & 47 & 48 & 48 & 50 \\
+34 & 225 & 48 & 48 & 48 & 50 \\
+35 & 230 & 48 & 48 & 49 & 50 \\
+36 & 235 & 48 & 48 & 49 & 50 \\
+37 & 240 & 48 & 49 & 50 & 50 \\
+38 & 245 & 48 & 49 & 50 & 50 \\
+39 & 250 & 50 & 50 & 50 & 50 \\
 \bottomrule
 \end{tabular}
-\caption{Optimal lock threshold $T(a,u)$ from the backward-induction policy, for
-\emph{every} Acceleration count $a$ from $0$ to $39$. Lock a windowed target once
-$\text{rank}\ge T$. The threshold rises with Acceleration $a$ (less budget to spare)
-and falls slightly as fewer targets remain ($u$ smaller). The lone exception is the
-degenerate boundary $a=39$, where Acceleration already sits at its $250$-point ceiling
-and any further increment dooms the run, so the thresholds there are effectively moot.}
+\caption{Optimal 1-indexed lock threshold $T(a,u)$ from the slot-aware backward-induction
+policy, for \emph{every} Acceleration count $a$ from $0$ to $39$ (single open window,
+remaining unlocked targets at residue $0$; other residue combinations shift $T$ by at
+most one rank). Lock a windowed target once $\text{rank}\ge T$. The threshold rises
+with Acceleration $a$ (less budget to spare) and rises as fewer targets remain ($u$
+smaller, because each remaining rank-up puts a larger share of increments on
+Acceleration). For $u=1$ and $a\ge 32$, the fourth-lock bound $a\le 8r-361$ forbids
+locking before rank $50$, so every entry there is $50$. At the boundary $a=39$,
+Acceleration already sits at its $250$-point ceiling and any further increment dooms
+the run.}
 \label{tab:thresh-full}
 \end{table}
 
@@ -943,13 +984,14 @@ and any further increment dooms the run, so the thresholds there are effectively
 % =====================================================================
 The exact results use only finite arithmetic. The binomial sum
 \eqref{eq:binomcdf} is evaluated in exact integers. The chunked probabilities
-(Section~\ref{sec:exact}) and the online optimum (Section~\ref{sec:mdp}) are
+(Section~\ref{sec:exact}) and the slot-aware online optima (Section~\ref{sec:mdp}) are
 generating-function convolutions and backward inductions over fewer than $10^{5}$
 states, carried with their internal checks (total probability $1$, and reproduction
-of the idealized $6.166840\%$ and the feed-last $0.10239\%$). The three Monte-Carlo
-figures use fixed seeds and the sample sizes quoted where they appear, most notably
-$N=10^{6}$ for the offline ceiling, reported with a Wilson $95\%$ interval. No
-result depends on unstated randomness.
+of the idealized $6.166840\%$ and the feed-last $0.10239\%$ and $0.06682\%$). The
+three Monte-Carlo figures (the best fixed deadline $0.885\%$ and the two offline point
+estimates $4.476\%$ and $4.36\%$) use fixed seeds and the sample sizes quoted where
+they appear, most notably $N=10^{6}$ for the offline ceiling, reported with a Wilson
+$95\%$ interval. No result depends on unstated randomness.
 
 % =====================================================================
 \begin{thebibliography}{9}
