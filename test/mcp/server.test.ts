@@ -32,6 +32,8 @@ describe('mcp server', () => {
     expect(blocks[0].text).toContain('Four maxed')
     const payload = JSON.parse(blocks[1].text)
     expect(payload.fourFixedDump).toBeCloseTo(0.023015, 4)
+    expect(payload.onlineLe250).toBeCloseTo(0.0106574, 5)
+    expect(payload.onlineEq250).toBeCloseTo(0.0085921, 5)
   }, 20000)
 
   it('flags invalid input as an error', async () => {

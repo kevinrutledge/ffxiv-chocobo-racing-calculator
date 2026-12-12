@@ -23,8 +23,8 @@ export function makeFeedsSummary(overrides: Partial<FeedsSummary> = {}): FeedsSu
 const BASE: AdviceResult = {
   status: 'viable',
   fourFixedDump: 0.023,
-  onlineLe250: 0.0117,
-  onlineEq250: 0.0098,
+  onlineLe250: 0.01066,
+  onlineEq250: 0.00859,
   perfectReachable: true,
   segment: 'early',
   headline: 'Keep racing.',

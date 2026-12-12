@@ -21,13 +21,13 @@ const anchors: Anchor[] = [
   { name: 'feed-last le250', got: feedLastGrade3('le250') * 100, want: 0.10239, tol: 5e-6 },
   { name: 'feed-last eq250', got: feedLastGrade3('eq250') * 100, want: 0.06682, tol: 5e-6 },
   { name: 'normalization', got: normalizationCheck(), want: 1, tol: 1e-6 },
-  { name: 'online le250', got: onlineOptimum('le250') * 100, want: 1.17006, tol: 5e-5 },
-  { name: 'online eq250', got: onlineOptimum('eq250') * 100, want: 0.97936, tol: 5e-5 },
+  { name: 'online le250', got: onlineOptimum('le250') * 100, want: 1.06574, tol: 5e-5 },
+  { name: 'online eq250', got: onlineOptimum('eq250') * 100, want: 0.85921, tol: 5e-5 },
   { name: 'dp feed-last le250', got: feedLastDp('le250') * 100, want: 0.10239, tol: 5e-6 },
   { name: 'dp feed-last eq250', got: feedLastDp('eq250') * 100, want: 0.06682, tol: 5e-6 },
   { name: 'state four-fixed', got: fourFixedDumpFromState(fresh) * 100, want: 2.301513, tol: 5e-6 },
-  { name: 'state online le', got: onlineFromStateAdvisor(fresh, 'le250') * 100, want: 1.17006, tol: 5e-5 },
-  { name: 'state online eq', got: onlineFromStateAdvisor(fresh, 'eq250') * 100, want: 0.97936, tol: 5e-5 },
+  { name: 'state online le', got: onlineFromStateAdvisor(fresh, 'le250') * 100, want: 1.06574, tol: 5e-5 },
+  { name: 'state online eq', got: onlineFromStateAdvisor(fresh, 'eq250') * 100, want: 0.85921, tol: 5e-5 },
 ]
 
 let allPass = true

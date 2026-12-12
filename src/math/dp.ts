@@ -2,15 +2,37 @@
  * Backward-induction DP for the adaptive (Grade-3-only) regime, Part II. The state
  * collapses (via the budget identity) to rank, dump count, and the multiset of
  * unlocked target residues modulo 3. Locking a windowed target removes it from the
- * pool, so later increments fall on the survivors (the exclusion lever). This is the
- * slot-relaxed optimum, an exact upper bound on the true online optimum.
+ * pool, so later increments fall on the survivors (the exclusion lever). Enforcing
+ * the accrued-slot bound a <= 8r - 361 on the fourth lock rules out physically
+ * impossible early finishes and gives the exact slot-aware online optimum.
  */
 
-import { DUMP_COUNT_BUDGET, RANKUPS, MAX_RANK } from './model.ts'
+import {
+  COUNT_TO_MAX,
+  DUMP_COUNT_BUDGET,
+  GRADE3_POINTS,
+  INCREMENTS_PER_RANKUP,
+  MAX_RANK,
+  NUM_STATS,
+  POINTS_PER_PERCENT,
+  RANKUPS,
+} from './model.ts'
 import { type SuccessMode } from '../types/state.ts'
 
 /** Factorials 0 through 5, for the multinomial weights. */
 const FACTORIAL = [1, 1, 2, 6, 24, 120]
+
+/** Increments delivered by one Grade-3 feed (15 points divided by 5 points per increment). */
+const INCREMENTS_PER_GRADE3 = GRADE3_POINTS / POINTS_PER_PERCENT
+
+/** Four targets' total increments to cap plus the five-increment offset from 1-indexed rank (361). */
+const FOURTH_LOCK_OFFSET = (NUM_STATS - 1) * COUNT_TO_MAX + INCREMENTS_PER_RANKUP
+
+/** Combined per-rank increment and slot slope (5 + 3 = 8) in the fourth-lock bound a <= 8r - 361. */
+const FOURTH_LOCK_RANK_SLOPE = INCREMENTS_PER_RANKUP + INCREMENTS_PER_GRADE3
+
+/** Minimum probability gain required to prefer locking over waiting when values tie within floating-point noise. */
+const LOCK_TIE_EPSILON = 1e-12
 
 /** One rank-up outcome over a pool, the per-bin increment counts and its multinomial weight. */
 type Composition = { counts: number[]; weight: number }
@@ -84,9 +106,23 @@ function lockWindows(residues: number[], lockCount: number): number[] {
 }
 
 /**
+ * Whether all four targets can physically be locked by the given rank given dump count a.
+ * Locking all four requires (361 - 5r + a) / 3 Grade-3 feeds, which fits inside r accrued
+ * slots if and only if a <= 8r - 361.
+ *
+ * @param rank - current rank, 1 to 50
+ * @param dumpCount - the dump attribute's increment count so far
+ *
+ * @returns true when accrued slots cover locking all four targets
+ */
+function canLockAllFourAt(rank: number, dumpCount: number): boolean {
+  return dumpCount <= FOURTH_LOCK_RANK_SLOPE * rank - FOURTH_LOCK_OFFSET
+}
+
+/**
  * Build a memoized value function for one mode and policy. The returned function gives
- * the success probability from the given rank onward, given the dump count and
- * the sorted residues of the still-unlocked targets.
+ * the post-lock continuation probability from the given rank onward, given the dump count
+ * and the sorted residues of the still-unlocked targets.
  *
  * @param mode - le250 or eq250
  * @param feedLast - true to never lock early (the feed-last policy)
@@ -124,10 +160,15 @@ function makeSolver(mode: SuccessMode, feedLast: boolean): (rank: number, dumpCo
       } else if (feedLast) {
         bestValue = value(rank + 1, nextDumpCount, nextResidues)
       } else {
+        const nextRank = rank + 1
         const windowCount = nextResidues.filter((residue) => residue === 2).length
         bestValue = 0
         for (let lockCount = 0; lockCount <= windowCount; lockCount++) {
-          const candidate = value(rank + 1, nextDumpCount, lockWindows(nextResidues, lockCount))
+          const locked = lockWindows(nextResidues, lockCount)
+          if (locked.length === 0 && !canLockAllFourAt(nextRank, nextDumpCount)) {
+            continue
+          }
+          const candidate = value(nextRank, nextDumpCount, locked)
           if (candidate > bestValue) {
             bestValue = candidate
           }
@@ -163,11 +204,11 @@ function solver(mode: SuccessMode, feedLast: boolean): (rank: number, dumpCount:
 }
 
 /**
- * Slot-relaxed online optimum of the strict Grade-3-only lineup, evaluated from rank 1.
+ * Slot-aware online optimum of the strict Grade-3-only lineup, evaluated from rank 1.
  *
  * @param mode - le250 (dump value at most 250) or eq250 (exactly 250)
  *
- * @returns the success probability, with anchors le250 1.170 percent and eq250 0.979 percent
+ * @returns the success probability, with anchors le250 1.06574 percent and eq250 0.85921 percent
  */
 export function onlineOptimum(mode: SuccessMode): number {
   return solver(mode, false)(1, 0, [0, 0, 0, 0])
@@ -186,8 +227,9 @@ export function feedLastDp(mode: SuccessMode): number {
 }
 
 /**
- * Online optimum from an arbitrary mid-climb state, the conditional evaluator the live
- * advisor uses.
+ * Pre-lock slot-aware online optimum from an arbitrary mid-climb state, maximizing over
+ * all feasible lock counts at the current rank so the reported probability matches
+ * following the optimal lock advice.
  *
  * @param rank - current rank, 1 to 50
  * @param dumpCount - the dump attribute's increment count so far
@@ -206,15 +248,28 @@ export function onlineFromState(rank: number, dumpCount: number, targetResidues:
     const dumpOk = mode === 'le250' ? dumpCount <= DUMP_COUNT_BUDGET : dumpCount === DUMP_COUNT_BUDGET
     return allWindowed && dumpOk ? 1 : 0
   }
-  return solver(mode, false)(rank, dumpCount, residues)
+  const solverFn = solver(mode, false)
+  const windowCount = residues.filter((residue) => residue === 2).length
+  let bestValue = solverFn(rank, dumpCount, residues)
+  for (let lockCount = 1; lockCount <= windowCount; lockCount++) {
+    const locked = lockWindows(residues, lockCount)
+    if (locked.length === 0 && !canLockAllFourAt(rank, dumpCount)) {
+      continue
+    }
+    const candidate = solverFn(rank, dumpCount, locked)
+    if (candidate > bestValue) {
+      bestValue = candidate
+    }
+  }
+  return bestValue
 }
 
 /**
  * The exact number of currently-windowed targets it is optimal to lock right now, by the
- * DP. Locking m now secures m windowed targets (removed from the pool before the next
- * rank-up). Its value is the DP value of the remaining targets. We return the m that
- * maximises that value (m = 0 means wait, lock later or never). At the final rank,
- * locking every open window is the only move.
+ * slot-aware DP. Locking m now secures m windowed targets (removed from the pool before
+ * the next rank-up), skipping any fourth lock that exceeds the accrued slots at this rank.
+ * We return the feasible m that maximises the continuation value (m = 0 means wait, lock
+ * later or never). At the final rank, locking every open window is the only move.
  *
  * @param rank - current rank, 1 to 50
  * @param dumpCount - the dump's increment count so far
@@ -239,8 +294,12 @@ export function lockNowCount(rank: number, dumpCount: number, targetResidues: nu
   let bestLockCount = 0
   let bestValue = solverFn(rank, dumpCount, residues)
   for (let lockCount = 1; lockCount <= windowCount; lockCount++) {
-    const candidate = solverFn(rank, dumpCount, lockWindows(residues, lockCount))
-    if (candidate > bestValue + 1e-12) {
+    const locked = lockWindows(residues, lockCount)
+    if (locked.length === 0 && !canLockAllFourAt(rank, dumpCount)) {
+      continue
+    }
+    const candidate = solverFn(rank, dumpCount, locked)
+    if (candidate > bestValue + LOCK_TIE_EPSILON) {
       bestValue = candidate
       bestLockCount = lockCount
     }

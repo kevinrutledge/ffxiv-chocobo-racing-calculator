@@ -305,7 +305,7 @@ function buildAdvice(
 export function advise(state: ChocoboState): AdviceResult {
   // Online (Grade-3, adaptive) is a subset of the any-grade four-target goal, so it can
   // never exceed it, and the exact lineup never exceeds the <=250 one. Clamp for a
-  // consistent picture (the relaxed DP otherwise ignores slots already spent).
+  // consistent picture (the collapsed DP otherwise ignores slots already spent).
   const fourFixedProbability = fourFixedDumpFromState(state)
   const onlineLe250 = Math.min(onlineFromStateAdvisor(state, 'le250'), fourFixedProbability)
   const onlineEq250 = Math.min(onlineFromStateAdvisor(state, 'eq250'), onlineLe250)

@@ -134,3 +134,26 @@ describe('practically-hopeless band', () => {
     }
   })
 })
+
+describe('slot-aware online advice and pre-lock odds', () => {
+  it('holds on the conserved rank-42 state where the relaxed DP locked early', () => {
+    const state = makeState({ rank: 42, values: [305, 75, 295, 500, 500], dumpIndex: 1, slotsSpent: 25 })
+    const result = advise(state)
+    expect(result.status).toBe('viable')
+    expect(result.onlineLe250).toBeCloseTo(0.772369, 5)
+    expect(result.onlineEq250).toBeLessThan(1e-5)
+    const actionByIndex = new Map(result.targetAdvice.map((target) => [target.index, target.action]))
+    expect(actionByIndex.get(0)).toBe('hold')
+    expect(actionByIndex.get(2)).toBe('wait-window')
+  })
+
+  it('distinguishes legal and infeasible rank-49 fourth locks in the reported online odds', () => {
+    // a = 31 (Accel 210) fits inside 49 accrued slots, so locking now guarantees the Grade-3 lineup.
+    const legal = makeState({ rank: 49, values: [470, 210, 500, 500, 500], dumpIndex: 1, slotsSpent: 47 })
+    expect(advise(legal).onlineLe250).toBe(1)
+
+    // a = 34 (Accel 225) needs 50 slots when only 49 exist, so the fourth lock must wait for rank 50.
+    const infeasible = makeState({ rank: 49, values: [470, 225, 500, 500, 500], dumpIndex: 1, slotsSpent: 48 })
+    expect(advise(infeasible).onlineLe250).toBeCloseTo(11 / 32, 10)
+  })
+})
