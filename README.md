@@ -20,10 +20,10 @@ four-capped from here, along with what to do next.
 
 - Enter the current rank, the five attribute values, and the dump attribute, then read the odds
   from your exact state rather than from a fresh start.
-- Three probabilities side by side, four maxed (dump at most 250), the perfect Grade-3 lineup at
+- Three probabilities side by side, four maxed (dump at most 250), the perfect Grade 3 lineup at
   most 250, and the exact 500/500/500/500/250 lineup.
 - A status band (guaranteed, viable, unlikely, doomed) and a per-target checklist that says which
-  attribute to feed now, which to hold, and which to wait on for a divisible-by-15 window.
+  attribute to feed now, which to hold, and which to wait on for a window divisible by 15.
 - Shareable state encoded in the URL, so a link reproduces the exact bird.
 - Everything runs client-side. There is no backend, no tracking, and no account.
 
@@ -33,7 +33,7 @@ The odds come from the exact analysis in the companion paper, ported to TypeScri
 in the browser.
 
 - Fixed-end feeding is an exact generating-function convolution.
-- The adaptive Grade-3 lineup is an exact backward-induction Markov decision process over a
+- The adaptive Grade 3 lineup is an exact backward-induction Markov decision process over a
   collapsed state enforcing the accrued-slot bound on locking all four targets before rank 50.
 - The conditional evaluator runs the same model from any mid-raise state, so the displayed
   odds are always conditional on what you entered.
