@@ -5,7 +5,7 @@ analysis in [chocobo-racing-probability.tex](chocobo-racing-probability.tex).
 Focus areas are **feeding and leveling**, with supporting detail on abilities,
 breeding, attributes, and races. Sources at the bottom.
 
-The six load-bearing facts for the model are the cap, the rank-1 start, the number of
+The six load-bearing facts for the model are the cap, the Rank 1 start, the number of
 rank-ups, the per-rank random growth, the maxed-stat exclusion rule, and the feed
 count and grades. These were **re-confirmed verbatim against the FFXIV Console Games
 Wiki on 2026-06-06**, and the analysis treats them as exact.
@@ -215,7 +215,7 @@ EXP scales off the 1st-place reward, with `BaseReward = FirstPlaceReward × fact
 ## 7. The perfect-chocobo probability (summary, full math in the paper)
 
 For a final (Pedigree-9, cap-500) bird the lifetime point budget is fixed at
-**275** (rank-1 base, 5×55) + **1,225** (49 rank-ups × 25) + **750** (50 Grade-3
+**275** (Rank 1 base, 5×55) + **1,225** (49 rank-ups × 25) + **750** (50 Grade 3
 feeds × 15) = **2,250 of 2,500**, always **250 short**, so at least one stat must
 be dumped (conventionally Acceleration). How often four (or three) can be maxed is
 analyzed exactly in the paper. Verified results follow.
@@ -229,7 +229,7 @@ analyzed exactly in the paper. Verified results follow.
 | Four maxed, flexible dump (drop worst) | **11.324144%** (exact) |
 | Three maxed | **100%** (certain) |
 
-**Adaptive** (feed during the climb), strict **Grade-3-only** lineup (four maxed, Acceleration $\le 250$, with exact $500/500/500/500/250$ in parentheses).
+**Adaptive** (feed during the climb), strict **Grade 3 only** lineup (four maxed, Acceleration $\le 250$, with exact $500/500/500/500/250$ in parentheses).
 
 | Strategy | Probability |
 |----------|-------------|
