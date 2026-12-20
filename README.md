@@ -14,7 +14,11 @@ four-capped from here, along with what to do next.
 
 ## Preview
 
-<img src="public/og-image.png" alt="Perfect Chocobo Advisor" width="725" />
+<p align="center">
+  <img src="public/og-image.png" alt="Perfect Chocobo Advisor mid-raise conditional odds and feeding checklist" width="760" />
+  <br />
+  <em>Fig. 1. Perfect Chocobo Advisor browser interface showing mid-raise conditional probabilities, status band, and per-attribute feeding guidance.</em>
+</p>
 
 ## Features
 
